@@ -2563,7 +2563,13 @@ QmlMainWindow::QmlMainWindow(const StreamSessionConnectInfo &connect_info)
         ipc->stage(QStringLiteral("Connecting to the console"));
         connect(this, &QmlMainWindow::hasVideoChanged, ipc, [this, ipc] { if (hasVideo()) ipc->firstFrame(); });
         connect(session, &StreamSession::ConnectedChanged, ipc, [this, ipc] { if (session && session->GetConnected()) ipc->connected(); });
-        connect(session, &StreamSession::LoginPINRequested, ipc, [ipc](bool) { ipc->attention(QStringLiteral("passcode")); });
+        // The console asks for its login passcode. CreteOS passes the saved one (--passcode) and the
+        // session answers it itself; only show the window when there was none or it was wrong
+        // (13 Dec: a supplied passcode still raised "Still connecting…" on CreteOS's game page).
+        const bool passcode_given = !connect_info.initial_login_pin.isEmpty();
+        connect(session, &StreamSession::LoginPINRequested, ipc, [ipc, passcode_given](bool incorrect) {
+            if (!passcode_given || incorrect) ipc->attention(QStringLiteral("passcode"));
+        });
         connect(session, &StreamSession::MutedChanged, ipc, [this, ipc] { if (session) ipc->setting(QStringLiteral("mute"), session->GetMuted()); });
         connect(qml_settings, &QmlSettings::showStreamStatsChanged, ipc, [qml_settings, ipc] { ipc->setting(QStringLiteral("stats"), qml_settings->showStreamStats()); });
         connect(session, &StreamSession::SessionQuit, ipc, [ipc](ChiakiQuitReason reason, const QString &text) {
