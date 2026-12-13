@@ -371,12 +371,13 @@ int RunStream(QGuiApplication &app, const StreamSessionConnectInfo &connect_info
 	QmlMainWindow main_window(connect_info);
 	// CreteOS mode: cloaked until the first frame, with the game's title and CreteOS's icon.
 	CreteIpc::instance()->attachWindow(&main_window);
-	// --fullscreen already called showFullScreen(); show() would make it windowed again (13 Dec:
-	// title bar and taskbar showing during a CreteOS PS5 test).
-	if(main_window.windowState() & Qt::WindowFullScreen)
-		main_window.setVisible(true);
-	else
-		main_window.show();
+	// show() builds the QML interface and then maximises the window, undoing --fullscreen (13 Dec:
+	// title bar and taskbar showing during a PS5 test). Go full screen again once it is shown;
+	// in CreteOS mode always (CreteOS owns the screen).
+	const bool fullscreen = (main_window.windowState() & Qt::WindowFullScreen) || CreteIpc::instance()->enabled();
+	main_window.show();
+	if(fullscreen)
+		main_window.fullscreenTime();
 	const int result = app.exec();
 	CreteIpc::instance()->finish(QStringLiteral("exited"));
 	return result;
