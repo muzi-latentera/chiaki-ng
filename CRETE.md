@@ -28,4 +28,4 @@ chiaki.exe stream <nickname> <console address> --fullscreen
 
 ## Build
 
-`.github/workflows/crete-windows.yml` runs upstream's Windows x64 (VC) job on each push to `crete` and uploads the portable ZIP. CreteOS installs it to `%LOCALAPPDATA%\CreteOS\clients\chiaki\`.
+`.github/workflows/crete-windows.yml` runs upstream's Windows x64 release job (MSYS2) on each push to `crete` and uploads the portable ZIP. CreteOS installs it to `%LOCALAPPDATA%\CreteOS\clients\chiaki\`.
