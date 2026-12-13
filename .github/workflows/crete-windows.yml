@@ -61,10 +61,13 @@ jobs:
       - name: Setup Qt
         uses: jurplel/install-qt-action@v4
         with:
-          version: "6.12.*"
+          version: "6.12.1"
           host: 'windows'
           target: 'desktop'
           modules: 'qtwebengine qtpositioning qtwebchannel qtwebsockets qtserialport'
+          # The default aqtinstall cannot find Qt 6.12's metadata; the CreteOS moonlight-qt build uses this one.
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@073e34d7c2ab4ae6961ed7cca690b3abd5ba5a7e'
+          cache: true
 
       - name: Install pip dependencies
         run: |
