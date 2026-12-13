@@ -107,6 +107,10 @@ if(CHIAKI_ENABLE_CLI)
 endif()
 
 target_link_libraries(chiaki Qt::Core Qt::Gui Qt::GuiPrivate Qt::Concurrent Qt::Svg Qt::Qml Qt::Quick Qt::Widgets Qt::Network)
+if(WIN32)
+	# CreteOS mode (src/creteipc.cpp): DWM cloak and the window icon (MinGW ignores #pragma comment).
+	target_link_libraries(chiaki dwmapi shell32)
+endif()
 if (${Qt6DBus_FOUND} AND NOT WIN32)
 	target_link_libraries(chiaki Qt::DBus)
 if (NOT APPLE)
