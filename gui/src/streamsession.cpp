@@ -2916,3 +2916,13 @@ static void FfmpegFrameCb(ChiakiFfmpegDecoder *decoder, void *user)
 	auto session = reinterpret_cast<StreamSession *>(user);
 	StreamSessionPrivate::TriggerFfmpegFrameAvailable(session);
 }
+
+void StreamSession::CreteTapPsButton()
+{
+	keyboard_state.buttons |= CHIAKI_CONTROLLER_BUTTON_PS;
+	SendFeedbackState();
+	QTimer::singleShot(150, this, [this] {
+		keyboard_state.buttons &= ~CHIAKI_CONTROLLER_BUTTON_PS;
+		SendFeedbackState();
+	});
+}

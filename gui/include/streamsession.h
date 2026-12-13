@@ -345,6 +345,8 @@ class StreamSession : public QObject
 	Q_INVOKABLE bool RequestIDR();
 		void ToggleMute();
 		void SetLoginPIN(const QString &pin);
+		// CreteOS mode: a PS button tap from CreteOS's game menu (the Guide button is Windows').
+		void CreteTapPsButton();
 		void GoHome();
 		QString GetHost() { return host; }
 		bool GetConnected() { return connected; }

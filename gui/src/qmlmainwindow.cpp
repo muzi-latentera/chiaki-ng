@@ -2587,6 +2587,7 @@ QmlMainWindow::QmlMainWindow(const StreamSessionConnectInfo &connect_info)
         });
         connect(ipc, &CreteIpc::setRequested, this, [this, qml_settings](const QString &key, const QVariant &value) {
             if (key == QStringLiteral("mute") && session) session->SetMuted(value.toBool());
+            else if (key == QStringLiteral("psButton") && session) session->CreteTapPsButton();
             else if (key == QStringLiteral("stats")) qml_settings->setShowStreamStats(value.toBool());
         });
         connect(ipc, &CreteIpc::settingsRequested, this, [this, qml_settings, ipc] {

@@ -16,6 +16,7 @@
 //   {"type":"cancel"}
 //   {"type":"disconnect","quitHost":bool}   true: put the console in rest mode; false: just end
 //   {"type":"set","key":"stats"|"mute","value":bool}  {"type":"get"}
+//   {"type":"set","key":"psButton","value":true}    taps the PS button (the Guide button is Windows')
 // Without --crete-ipc nothing here runs and chiaki-ng behaves as upstream.
 
 #include <QJsonObject>
