@@ -198,6 +198,9 @@ int real_main(int argc, char *argv[])
 	parser.addOption(crete_ipc_option);
 	QCommandLineOption crete_title_option("crete-title", "Stream window title (used only by CreteOS).", "title");
 	parser.addOption(crete_title_option);
+	// With --registkey and --morning the console is otherwise assumed to be a PS4.
+	QCommandLineOption ps5_option("ps5", "The console given by --registkey/--morning is a PS5.");
+	parser.addOption(ps5_option);
 	QCommandLineOption crete_icon_option("crete-icon", "Program whose icon the window shows (used only by CreteOS).", "exe");
 	parser.addOption(crete_icon_option);
 
@@ -274,7 +277,8 @@ int real_main(int argc, char *argv[])
 		}
 		else
 		{
-			// TODO: explicit option for target
+			if(parser.isSet(ps5_option))
+				target = CHIAKI_TARGET_PS5_1;
 			regist_key = parser.value(regist_key_option).toUtf8();
 			if(regist_key.length() > sizeof(ChiakiConnectInfo::regist_key))
 			{
