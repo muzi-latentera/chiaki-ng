@@ -61,7 +61,9 @@ jobs:
       - name: Setup Qt
         uses: jurplel/install-qt-action@v4
         with:
-          version: "6.12.1"
+          # Qt 6.8 LTS: WebEngine (PSN sign-in for registration) is a normal module there; aqtinstall
+          # does not list it for 6.12. chiaki-ng needs Qt 6.8 or later.
+          version: "6.8.3"
           host: 'windows'
           target: 'desktop'
           modules: 'qtwebengine qtpositioning qtwebchannel qtwebsockets qtserialport'
