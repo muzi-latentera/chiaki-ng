@@ -189,7 +189,7 @@ Item {
                             qsTr("Press %1 to open stream menu").arg(Chiaki.controllers.length ? Chiaki.settings.stringForStreamMenuShortcut() : "Ctrl+O")
                     }
                 }
-                visible: sessionLoading
+                visible: sessionLoading && !(typeof creteMode !== "undefined" && creteMode)
             }
 
             Label {
@@ -1280,6 +1280,9 @@ Item {
         }
 
         function onMenuRequested() {
+            // CreteOS mode: CreteOS's game menu (R4) replaces chiaki-ng's stream menu.
+            if (typeof creteMode !== "undefined" && creteMode)
+                return;
             if (sessionPinDialog.opened || sessionStopDialog.opened || separateSessionPinWindow.visible || separateSessionStopWindow.visible)
                 return;
             menuController.toggle();

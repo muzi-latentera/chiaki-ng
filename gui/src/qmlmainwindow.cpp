@@ -1,3 +1,6 @@
+#include "creteipc.h"
+#include <QJsonObject>
+#include <QQmlContext>
 #include "qmlmainwindow.h"
 #include "qmlbackend.h"
 #include "qmlsvgprovider.h"
@@ -2551,6 +2554,46 @@ QmlMainWindow::QmlMainWindow(const StreamSessionConnectInfo &connect_info)
         setVideoMode(VideoMode::Stretch);
 
     connect(session, &StreamSession::SessionQuit, qGuiApp, &QGuiApplication::quit);
+
+    // CreteOS mode (include/creteipc.h): report the stream to CreteOS and take its commands.
+    CreteIpc *ipc = CreteIpc::instance();
+    if (ipc->enabled() && session) {
+        QmlSettings *qml_settings = backend->qmlSettings();
+        ipc->hello(QJsonObject{{QStringLiteral("stats"), qml_settings->showStreamStats()}, {QStringLiteral("mute"), session->GetMuted()}});
+        ipc->stage(QStringLiteral("Connecting to the console"));
+        connect(this, &QmlMainWindow::hasVideoChanged, ipc, [this, ipc] { if (hasVideo()) ipc->firstFrame(); });
+        connect(session, &StreamSession::ConnectedChanged, ipc, [this, ipc] { if (session && session->GetConnected()) ipc->connected(); });
+        connect(session, &StreamSession::LoginPINRequested, ipc, [ipc](bool) { ipc->attention(QStringLiteral("passcode")); });
+        connect(session, &StreamSession::MutedChanged, ipc, [this, ipc] { if (session) ipc->setting(QStringLiteral("mute"), session->GetMuted()); });
+        connect(qml_settings, &QmlSettings::showStreamStatsChanged, ipc, [qml_settings, ipc] { ipc->setting(QStringLiteral("stats"), qml_settings->showStreamStats()); });
+        connect(session, &StreamSession::SessionQuit, ipc, [ipc](ChiakiQuitReason reason, const QString &text) {
+            if (chiaki_quit_reason_is_error(reason)) {
+                const QString message = text.isEmpty() ? QString::fromUtf8(chiaki_quit_reason_string(reason)) : text;
+                ipc->error(message);
+                ipc->ended(QStringLiteral("error"), message);
+            } else {
+                ipc->ended(ipc->endingReason().isEmpty() ? QStringLiteral("ended") : ipc->endingReason());
+            }
+        });
+        connect(ipc, &CreteIpc::cancelRequested, this, [this, ipc] {
+            ipc->setEndingReason(QStringLiteral("cancelled"));
+            if (session) session->Stop(); else qGuiApp->quit();
+        });
+        // End stream from CreteOS's game menu: rest mode puts the console to sleep; otherwise just end.
+        connect(ipc, &CreteIpc::disconnectRequested, this, [this, ipc](bool rest_mode) {
+            ipc->setEndingReason(rest_mode ? QStringLiteral("rest") : QStringLiteral("disconnected"));
+            if (!session) { qGuiApp->quit(); return; }
+            if (rest_mode) session->GoToBed(); else session->Stop();
+        });
+        connect(ipc, &CreteIpc::setRequested, this, [this, qml_settings](const QString &key, const QVariant &value) {
+            if (key == QStringLiteral("mute") && session) session->SetMuted(value.toBool());
+            else if (key == QStringLiteral("stats")) qml_settings->setShowStreamStats(value.toBool());
+        });
+        connect(ipc, &CreteIpc::settingsRequested, this, [this, qml_settings, ipc] {
+            ipc->setting(QStringLiteral("stats"), qml_settings->showStreamStats());
+            if (session) ipc->setting(QStringLiteral("mute"), session->GetMuted());
+        });
+    }
 }
 
 QmlMainWindow::~QmlMainWindow()
@@ -5151,6 +5194,8 @@ renderer_backend_ready:
     deferred_swap_thread->start(QThread::HighPriority);
 
     qml_engine = new QQmlEngine(this);
+    // CreteOS mode: QML hides chiaki-ng's stream menu and its hints (CreteOS's game menu replaces them).
+    qml_engine->rootContext()->setContextProperty(QStringLiteral("creteMode"), CreteIpc::instance()->enabled());
     qml_engine->addImageProvider(QStringLiteral("svg"), new QmlSvgProvider);
     if (!qml_engine->incubationController())
         qml_engine->setIncubationController(quick_window->incubationController());

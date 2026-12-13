@@ -13,6 +13,7 @@
 int real_main(int argc, char *argv[]);
 int main(int argc, char *argv[]) { return real_main(argc, argv); }
 
+#include "creteipc.h"
 #include <streamsession.h>
 #include <settings.h>
 #include <host.h>
@@ -192,6 +193,14 @@ int real_main(int argc, char *argv[])
 	QCommandLineOption passcode_option("passcode", "Automatically send your PlayStation login passcode (only affects users with a login passcode set on their PlayStation console).", "passcode");
 	parser.addOption(passcode_option);
 
+	// CreteOS mode (include/creteipc.h).
+	QCommandLineOption crete_ipc_option("crete-ipc", "CreteOS channel name (used only by CreteOS).", "pipe");
+	parser.addOption(crete_ipc_option);
+	QCommandLineOption crete_title_option("crete-title", "Stream window title (used only by CreteOS).", "title");
+	parser.addOption(crete_title_option);
+	QCommandLineOption crete_icon_option("crete-icon", "Program whose icon the window shows (used only by CreteOS).", "exe");
+	parser.addOption(crete_icon_option);
+
 	QCommandLineOption opengl_option("opengl", "Switch the renderer to OpenGL from now on, for systems where Vulkan shows a blank window or crashes (switch back under Settings > Video > Renderer Backend).");
 	parser.addOption(opengl_option);
 
@@ -230,6 +239,8 @@ int real_main(int argc, char *argv[])
 	{
 		if(args.length() < 2)
 			parser.showHelp(1);
+		// CreteOS mode: connect before anything can show or fail.
+		CreteIpc::instance()->startFromArguments(app.arguments());
 
 		//QString host = args[sizeof(args) -1]; //the ip is always the last param for stream
 		QString host = args[args.size()-1];
@@ -354,6 +365,10 @@ int RunMain(QGuiApplication &app, Settings *settings, bool exit_app_on_stream_ex
 int RunStream(QGuiApplication &app, const StreamSessionConnectInfo &connect_info)
 {
 	QmlMainWindow main_window(connect_info);
+	// CreteOS mode: cloaked until the first frame, with the game's title and CreteOS's icon.
+	CreteIpc::instance()->attachWindow(&main_window);
 	main_window.show();
-	return app.exec();
+	const int result = app.exec();
+	CreteIpc::instance()->finish(QStringLiteral("exited"));
+	return result;
 }
