@@ -52,6 +52,8 @@ extern "C" {
 #include <QQuickRenderControl>
 #include <QQuickGraphicsDevice>
 #include <QTimer>
+#include <QDateTime>
+#include <memory>
 #include <QWaitCondition>
 #include <QProcess>
 #include <QProcessEnvironment>
@@ -2571,6 +2573,27 @@ QmlMainWindow::QmlMainWindow(const StreamSessionConnectInfo &connect_info)
             if (!passcode_given || incorrect) ipc->attention(QStringLiteral("passcode"));
         });
         connect(session, &StreamSession::MutedChanged, ipc, [this, ipc] { if (session) ipc->setting(QStringLiteral("mute"), session->GetMuted()); });
+        // The stream's figures every 5 s, for the game page's "Last measured streams" in CreteOS.
+        QTimer *figures = new QTimer(this);
+        figures->setInterval(5000);
+        auto last_frames = std::make_shared<quint64>(0);
+        auto last_at = std::make_shared<qint64>(QDateTime::currentMSecsSinceEpoch());
+        connect(figures, &QTimer::timeout, ipc, [this, ipc, last_frames, last_at] {
+            if (!session || !session->GetConnected() || !hasVideo()) return;
+            const quint64 frames = crete_frames_presented.load(std::memory_order_relaxed);
+            const qint64 now = QDateTime::currentMSecsSinceEpoch();
+            QJsonObject message{
+                {QStringLiteral("bitrateMbps"), session->GetMeasuredBitrate()},
+                {QStringLiteral("lossPercent"), session->GetAveragePacketLoss() * 100.0},
+                {QStringLiteral("framesLost"), session->GetFramesLost()},
+            };
+            if (*last_frames > 0 && now > *last_at)
+                message.insert(QStringLiteral("fps"), double(frames - *last_frames) * 1000.0 / double(now - *last_at));
+            *last_frames = frames;
+            *last_at = now;
+            ipc->stats(message);
+        });
+        figures->start();
         connect(qml_settings, &QmlSettings::showStreamStatsChanged, ipc, [qml_settings, ipc] { ipc->setting(QStringLiteral("stats"), qml_settings->showStreamStats()); });
         connect(session, &StreamSession::SessionQuit, ipc, [ipc](ChiakiQuitReason reason, const QString &text) {
             if (chiaki_quit_reason_is_error(reason)) {
@@ -3055,6 +3078,7 @@ bool QmlMainWindow::configuredFrameMixerEnabledForScheduling() const
 
 void QmlMainWindow::presentFrame(ChiakiFfmpegFrame frame, int32_t frames_lost, qint64 decoder_delivery_us)
 {
+    crete_frames_presented.fetch_add(1, std::memory_order_relaxed);
     const qint64 present_entry_us = static_cast<qint64>(chiaki_time_now_monotonic_us());
     if (decoder_delivery_us > 0 && present_entry_us >= decoder_delivery_us) {
         const qint64 gui_handoff_us = present_entry_us - decoder_delivery_us;

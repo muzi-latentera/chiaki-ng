@@ -44,6 +44,8 @@ public:
     void attention(const QString &reason);
     void error(const QString &message);
     void setting(const QString &key, const QVariant &value);
+    /** The stream's own figures every few seconds (CreteOS keeps the last ones as the game's last stream). */
+    void stats(const QJsonObject &figures);
     void ended(const QString &reason, const QString &message = {});
     void finish(const QString &fallbackReason);
     void setEndingReason(const QString &reason) { m_endingReason = reason; }

@@ -328,6 +328,8 @@ private:
     StreamSession *session = {};
     AVBufferRef *vulkan_hw_dev_ctx = nullptr;
     std::atomic<double> queue_depth_average{0.0};
+    /** Frames presented, for the frame rate CreteOS records (CreteOS mode). */
+    std::atomic<quint64> crete_frames_presented{0};
     QAtomicInteger<int> queue_depth_cached = 0;
     double pending_frame_age = 0.0;
     uint64_t last_placebo_reset_ts = 0;

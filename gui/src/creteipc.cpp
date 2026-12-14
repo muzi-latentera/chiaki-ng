@@ -136,6 +136,14 @@ void CreteIpc::error(const QString &message)
     if (m_enabled && !message.isEmpty()) send({{QStringLiteral("type"), QStringLiteral("error")}, {QStringLiteral("message"), message.left(300)}});
 }
 
+void CreteIpc::stats(const QJsonObject &figures)
+{
+    if (!m_enabled) return;
+    QJsonObject message = figures;
+    message.insert(QStringLiteral("type"), QStringLiteral("stats"));
+    send(message);
+}
+
 void CreteIpc::setting(const QString &key, const QVariant &value)
 {
     if (m_enabled) send({{QStringLiteral("type"), QStringLiteral("setting")}, {QStringLiteral("key"), key}, {QStringLiteral("value"), QJsonValue::fromVariant(value)}});
